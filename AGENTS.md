@@ -1,55 +1,50 @@
-# mule4-circuit-breaker: project context
+# tenavu-circuit-breaker: project context
 
-## Purpose
-
-A circuit breaker plugin for Mule 4, written from scratch. It opens the circuit when a backend keeps failing on a sliding-window failure rate. State is kept in the Mule runtime's own persistent Object Store, the same mechanism CloudHub 2.0 uses to share data across an app's replicas — so a circuit opened by one replica is visible to the others, with the limits documented below.
+A Mule 4 extension that stops calling a backend whose recent failure rate is too high. It opens the circuit
+on a sliding-window failure rate and keeps the state in the runtime's persistent Object Store, the one
+CloudHub 2.0 shares across an application's replicas. Mule developers add it to an application as a Maven
+dependency.
 
 ## Technology
 
-Stack: Java 17, Mule SDK, Mule 4, MUnit, Maven, GitHub Actions
-Delivery: B package
+Stack: Mule 4, Mule SDK for Java, Java 17, Maven, GitHub Actions
+Standards: none
+Delivery: B package (Maven Central, `com.tenavu`)
+Model: 2 release PR
 Integration branch: `main`
 Data: none
-Article: `50-writing/circuit-breaker-in-mulesoft/`
-Approver: brunosouzas
+Spec: none
 Tracker: Linear brunosouzas, team SW, label mulesoft
+Approver: brunosouzas
+Docs: README.md, docs/, AGENTS.md; external: `tenavu/site` (brunosouzas), brain vault 10-personal/projects/mulesoft/tenavu/
+Article: none
 
-- Build: `mvn -B verify`
-- Test: `mvn -B verify` (JUnit; the MUnit DSL suite is not run by it, see README.md)
-- Run locally: not applicable: a plugin; run it through mule4-circuit-breaker-demo-app
-- Deliver and verify: a merge into `main` runs `.github/workflows/delivery.yml` (the reusable `mulesoft-library.yml` of github-reusable-workflows, pinned by SHA): the `library / release` job is green, the tag `vX.Y.Z` and its GitHub release exist, and the version is on the Exchange of the trial organisation; the links the articles cite still resolve
+- Build: `mvn clean verify` (Java 17, Maven 3.9; `mise.toml`)
+- Test: `mvn clean verify`: the JUnit tests and the line-coverage gate. The MUnit suite under
+  `src/test/munit` is not run by it (see `pom.xml`)
+- CI (`.github/workflows/ci.yml`, reusable workflows of `tenavu/.github`): the build and `actionlint`, on
+  every pull request, with no secret
+- Required checks on `main`: `build / verify`, `workflows / lint`. Renaming a job changes the ruleset
+- Run locally: not applicable; the demo application is `tenavu/tenavu-circuit-breaker-demo`
+- Deliver and verify: docs/release.md. release-please opens the release pull request, its merge makes
+  the tag, `release.yml` publishes to Maven Central only when the repository variable
+  `MAVEN_CENTRAL_PUBLISH` is true (off until the owner turns it on)
 
-## Technology declarations
+## Rules for this repository
 
-- `java.version = 17` — [pom.xml](pom.xml).
-- `mule.api.version = 1.9.17` — [pom.xml](pom.xml).
-- `mule.extensions.api.version = 1.9.18` — [pom.xml](pom.xml).
-- `mule.sdk.api.version = 1.2.0` — [pom.xml](pom.xml).
-- `mule.extensions.maven.plugin.version = 1.9.6` — [pom.xml](pom.xml).
-- `exchange.mule.maven.plugin.version = 0.1.8` — [pom.xml](pom.xml).
-- `mule.module.extensions.spring.support.version = 4.9.1` — [pom.xml](pom.xml).
-- `mule.version = 4.9.1` — [pom.xml](pom.xml).
-- `munit.version = 3.7.1` — [pom.xml](pom.xml).
-- `munit.extensions.maven.plugin.version = 1.7.2` — [pom.xml](pom.xml).
-- `munit.runtime.version = 4.12.0` — [pom.xml](pom.xml).
-
-These are source declarations, not evidence of installed runtimes. Maven properties may describe build/test dependencies rather than supported runtime minima; unresolved expressions remain inherited until verified.
-
-## Layout and operation sources
-
-Top-level source/documentation directories: `docs`, `src`.
-
-- [README.md](README.md).
-- [docs/architecture.md](docs/architecture.md) and [docs/adr/](docs/adr/): keep them in step with a change of behaviour.
-- [pom.xml](pom.xml).
-- [.github/workflows/delivery.yml](.github/workflows/delivery.yml).
-
-GitHub default branch inspected on 2026-10-06: `main`. Since 2.0.0 the integration line is `main`; `develop` belongs to the 1.x GitFlow delivery. Build/publish commands mentioned by those sources are context, not authorization.
-
-## Project rules
-
-Before planning, reviewing or changing this project, read [the applicable project rules](rules/README.md).
-
-- Article repository: this repository was made for a published article and keeps what the article published (its code, branches and pipeline). A change here changes the article, so every merge is Bruno's (level 2), also under a delegation.
-- OpenSpec: no: every change takes the small path.
-- Branches since 2.0.0: a change is a pull request from `feature/sw-<n>-<slug>` into `main`, squash-merged with a message written by hand and no skip-CI marker; merging it releases the plugin. The 1.x tags keep the Azure DevOps GitFlow pipeline the first article series describes; never move or delete them.
+- How to use the connector will be on tenavu.com, from `tenavu/site` (`content/docs/`), in English and
+  Portuguese. Until those pages exist, the README says how to use it. A change that a user must learn has its
+  pull request there too.
+- Open source only: the build and every test run on Mule CE from public repositories, with no credential,
+  licence or enterprise artifact, and nothing is published to Anypoint Exchange. `.mvn/settings.xml` stays
+  without servers. The one exception is the deploy step of `snapshot.yml` and `release.yml`, which passes the
+  settings `setup-java` writes with the Central token.
+- The version line goes on from the tags already in the history (`v1.0.0` to `v2.0.1`, made before the
+  connector joined tenavu under the name `mule4-circuit-breaker`): never move or delete them. Nobody edits
+  the version by hand; release-please sets it.
+- No `parent` POM shared with the other connectors; repeated CI and release steps are reusable workflows in
+  `tenavu/.github`.
+- Public names (XML prefix `tenavu-circuit-breaker`, the operation, Java packages under `com.tenavu`, the error
+  type `TENAVU-CIRCUIT-BREAKER:OPEN`) do not change once a version is on Maven Central: its releases cannot be
+  removed.
+- No name of the repository, artifact or package uses the Mule or MuleSoft marks.

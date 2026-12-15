@@ -1,16 +1,16 @@
 # Architecture
 
-A Java SDK extension for Mule 4 with one scope, `circuit-breaker:execute`, that blocks calls to a backend whose recent failure rate is too high.
+A Java SDK extension for Mule 4 with one scope, `tenavu-circuit-breaker:execute`, that blocks calls to a backend whose recent failure rate is too high.
 
 ## Context
 
 ```mermaid
 flowchart LR
-    Flow[Mule flow] -->|wraps a processor chain| CB[circuit-breaker:execute]
+    Flow[Mule flow] -->|wraps a processor chain| CB[tenavu-circuit-breaker:execute]
     CB -->|runs the chain while allowed| Backend[Backend service]
     CB -->|reads and writes state per key| Store[(Persistent Object Store)]
     Replica[Other replicas of the app] -->|same store| Store
-    CB -.->|CIRCUIT-BREAKER:OPEN| Flow
+    CB -.->|TENAVU-CIRCUIT-BREAKER:OPEN| Flow
 ```
 
 ## Requirements
@@ -19,7 +19,7 @@ Functional:
 
 1. Wrap a processor chain in a circuit identified by `circuitBreakerKey`. Calls with the same key share state.
 2. Open the circuit when the failure rate over the last `windowSize` calls is above `failureRateThreshold`, once at least `minimumCalls` are recorded.
-3. While open, do not run the chain and raise `CIRCUIT-BREAKER:OPEN`.
+3. While open, do not run the chain and raise `TENAVU-CIRCUIT-BREAKER:OPEN`.
 4. After `resetTimeout`, let a limited number of test calls through (`HALF_OPEN`).
 5. Close the circuit after `successThreshold` successful test calls; reopen it on a failed one.
 6. Count as failures only the error types listed in `failureErrorTypes`, or their subtypes.
@@ -33,7 +33,7 @@ Non-functional:
 
 ## Parameters
 
-All of them are attributes of `execute`. The global configuration `circuit-breaker:config` has none, and the operation takes no configuration reference. State storage cannot be configured.
+All of them are attributes of `execute`. The global configuration `tenavu-circuit-breaker:config` has none, and the operation takes no configuration reference. State storage cannot be configured.
 
 | Parameter | Default | Meaning |
 |---|---|---|
@@ -83,7 +83,7 @@ sequenceDiagram
     E-->>S: next snapshot and whether the call is allowed
     S-->>O: allowed or blocked
     alt blocked
-        O-->>F: CIRCUIT-BREAKER:OPEN
+        O-->>F: TENAVU-CIRCUIT-BREAKER:OPEN
     else allowed
         O->>C: process
         alt success
@@ -109,7 +109,7 @@ On a standalone runtime the persistent store is on local disk. On CloudHub 2.0 t
 
 ## Module map
 
-Under `src/main/java/com/brunosouzas/mule/extension/circuitbreaker/`:
+Under `src/main/java/com/tenavu/circuitbreaker/`:
 
 | Path | Responsibility |
 |---|---|
