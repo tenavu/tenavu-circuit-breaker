@@ -13,18 +13,21 @@ Delivery: B package (Maven Central, `com.tenavu`)
 Model: 2 release PR
 Integration branch: `main`
 Data: none
-Spec: none
+Spec: OpenSpec, see openspec/
 Tracker: Linear brunosouzas, team SW, label mulesoft
 Approver: brunosouzas
 Docs: README.md, docs/, AGENTS.md; external: `tenavu/site` (brunosouzas), brain vault 10-personal/projects/mulesoft/tenavu/
 Article: none
 
 - Build: `mvn clean verify` (Java 17, Maven 3.9; `mise.toml`)
-- Test: `mvn clean verify`: the JUnit tests and the line-coverage gate. The MUnit suite under
-  `src/test/munit` is not run by it (see `pom.xml`)
-- CI (`.github/workflows/ci.yml`, reusable workflows of `tenavu/.github`): the build and `actionlint`, on
-  every pull request, with no secret
-- Required checks on `main`: `build / verify`, `workflows / lint`. Renaming a job changes the ruleset
+- Test: `mvn clean verify` and `openspec validate --all --strict`; the JUnit tests and the
+  line-coverage gate. The MUnit suite under `src/test/munit` is not run by the default build
+  (see `pom.xml`)
+- CI (`.github/workflows/ci.yml`, reusable workflows of `tenavu/.github`): the build, `openspec
+  validate` and `actionlint` on every pull request, with no secret, and `unit / verify` (profile
+  `unit`, the JUnit tests alone)
+- Required checks on `main`: `build / verify`, `openspec / validate`, `workflows / lint`. Renaming a
+  job changes the ruleset
 - Run locally: not applicable; the demo application is `tenavu/tenavu-circuit-breaker-demo`
 - Deliver and verify: docs/release.md. release-please opens the release pull request, its merge makes
   the tag, `release.yml` publishes to Maven Central only when the repository variable

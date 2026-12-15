@@ -36,12 +36,12 @@ None of this is done by a pull request. Steps 1 and 2 are the family's, shared w
 |---|---|---|
 | 1 | Namespace `com.tenavu` verified in the [Central Portal](https://central.sonatype.com) (a DNS TXT record on `tenavu.com`), and a user token | token in the vault `tenavu` (expires 2027-12-02); verification is shown only by the Portal |
 | 2 | Signing key, its public part on a keyserver Central reads (`keyserver.ubuntu.com`, `keys.openpgp.org` or `pgp.mit.edu`) | done: RSA 4096, no expiry, on `keyserver.ubuntu.com`; private key, passphrase and revocation certificate in the vault |
-| 3 | Release App `tenavu-circuit-breaker-release`, owned by the organization `tenavu`, installed on this repository alone: Contents, Pull requests and Issues read and write, no webhook | open |
-| 4 | Environment `release-please`: variable `RELEASE_APP_CLIENT_ID`, secret `RELEASE_APP_PRIVATE_KEY`, branch policy `main` only | open |
-| 5 | Ruleset `tags: v*`: only the App creates the tags, nobody moves or deletes one | open |
-| 6 | Environment `maven-central` with a reviewer, and its four secrets | open |
-| 7 | SNAPSHOTs enabled for the namespace in the Portal, a branch policy `main` on `maven-central`, and the variable `MAVEN_SNAPSHOT_PUBLISH` | open: SNAPSHOTs are already enabled for the namespace |
-| 8 | The two switches | open: only after the demo application runs on this version |
+| 3 | Release App `tenavu-logger-release` (shared by the family), App ID 6089991, installed on this repository: Contents, Pull requests and Issues read and write, no webhook | done |
+| 4 | Environment `release-please`: variable `RELEASE_APP_CLIENT_ID`, secret `RELEASE_APP_PRIVATE_KEY` | done (2026-12-15) |
+| 5 | Ruleset `tags: v*`: only the App creates the tags, nobody moves or deletes one | done (2026-12-15) |
+| 6 | Environment `maven-central` with a reviewer, and its four secrets | done, with branch policy `main` and tag policy `v*` |
+| 7 | SNAPSHOTs enabled for the namespace in the Portal, a branch policy `main` on `maven-central`, and the variable `MAVEN_SNAPSHOT_PUBLISH` | done: first SNAPSHOT published and resolved on 2026-12-15 |
+| 8 | The two switches | open: only after a CloudHub test with the tenavu connectors together |
 
 A pull request or a tag made with `GITHUB_TOKEN` starts no workflow, which is why release-please needs the App.
 
@@ -51,8 +51,8 @@ Steps 4 and 6, with the values read from the vault so that none is typed or prin
 gh api -X PUT repos/tenavu/tenavu-circuit-breaker/environments/release-please \
   -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'
 gh api -X POST repos/tenavu/tenavu-circuit-breaker/environments/release-please/deployment-branch-policies -f name=main -f type=branch
-gh variable set RELEASE_APP_CLIENT_ID --env release-please -R tenavu/tenavu-circuit-breaker   # the Client ID, from the App's page
-set -o pipefail; op read 'op://tenavu/GitHub App - tenavu-circuit-breaker-release/<the .pem file of the item>' | gh secret set RELEASE_APP_PRIVATE_KEY --env release-please -R tenavu/tenavu-circuit-breaker
+gh variable set RELEASE_APP_CLIENT_ID --env release-please -R tenavu/tenavu-circuit-breaker   # Client ID of tenavu-logger-release
+set -o pipefail; op read 'op://tenavu/GitHub App - tenavu-logger-release/tenavu-logger-release.2026-12-06.private-key.pem' | gh secret set RELEASE_APP_PRIVATE_KEY --env release-please -R tenavu/tenavu-circuit-breaker
 ```
 
 ```bash
