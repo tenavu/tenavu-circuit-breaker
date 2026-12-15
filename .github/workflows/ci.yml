@@ -1,7 +1,7 @@
 name: CI
 
 # The checks of this repository (AGENTS.md, Test). No secret: a pull request from a fork runs the
-# same.
+# same. Same job set as the other tenavu connectors (logger as reference).
 on:
   pull_request:
   push:
@@ -15,8 +15,21 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # The JUnit tests alone: the quick answer to a change, while the build below runs the rest.
+  unit:
+    uses: tenavu/.github/.github/workflows/mule-extension.yml@ae0ab77252671d9527f2c96f3fea00d9927b787e # v0.2.0
+    permissions:
+      contents: read
+    with:
+      maven-profiles: unit
+
   build:
     uses: tenavu/.github/.github/workflows/mule-extension.yml@ae0ab77252671d9527f2c96f3fea00d9927b787e # v0.2.0
+    permissions:
+      contents: read
+
+  openspec:
+    uses: tenavu/.github/.github/workflows/openspec.yml@ae0ab77252671d9527f2c96f3fea00d9927b787e # v0.2.0
     permissions:
       contents: read
 

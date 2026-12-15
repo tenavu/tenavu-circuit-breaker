@@ -45,7 +45,7 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          required='["build / verify","workflows / lint"]'
+          required='["build / verify","openspec / validate","workflows / lint"]'
           # The push to main that merged the release pull request may still be running.
           for attempt in $(seq 1 40); do
             runs="$(gh api "repos/$REPO/commits/$GITHUB_SHA/check-runs?per_page=100" --jq '.check_runs')"

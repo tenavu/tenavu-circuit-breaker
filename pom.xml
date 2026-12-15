@@ -319,6 +319,16 @@
 
 	<profiles>
 		<!--
+		  mvn -Punit verify: the JUnit tests alone (compile, test, package). MUnit stays off (already
+		  unbound in the default build). CI runs this as a job of its own, beside the default build.
+		-->
+		<profile>
+			<id>unit</id>
+			<properties>
+				<skipMunitTests>true</skipMunitTests>
+			</properties>
+		</profile>
+		<!--
 		  mvn -Prelease deploy: what Maven Central asks of a release, and only then, so that the default
 		  build stays light: the sources and the javadoc as jars, the signature (gpg) and the upload to
 		  the Central Portal (server id "central", its token). The release workflow runs it on a tag,
