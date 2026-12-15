@@ -2,29 +2,33 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 
-	<!-- The canonical groupId. Exchange takes an asset only under its organisation's ID, so the release
-	     workflow replaces it with that ID in the checkout of the tag it publishes, and nothing commits it. -->
-	<groupId>com.brunosouzas.mulesoft</groupId>
-	<artifactId>mule4-circuit-breaker</artifactId>
+	<groupId>com.tenavu</groupId>
+	<artifactId>tenavu-circuit-breaker-connector</artifactId>
 	<version>2.0.2-SNAPSHOT</version>
 	<packaging>mule-extension</packaging>
 
-	<name>Circuit Breaker Extension for Mule 4</name>
-	<description>Circuit breaker plugin for Mule 4, written from scratch, with a sliding-window failure-rate trigger and a pluggable state store.</description>
-	<url>https://github.com/brunosouzas/mule4-circuit-breaker</url>
+	<name>tenavu circuit breaker connector</name>
+	<description>A circuit breaker for Mule 4, part of the tenavu family: a sliding-window failure-rate trigger, with its state shared across replicas</description>
+	<url>https://github.com/tenavu/tenavu-circuit-breaker</url>
 
 	<licenses>
 		<license>
-			<name>MIT</name>
-			<url>https://opensource.org/licenses/MIT</url>
+			<name>Apache-2.0</name>
+			<url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
 		</license>
 	</licenses>
 
+	<developers>
+		<developer>
+			<name>Bruno Souza</name>
+			<url>https://github.com/brunosouzas</url>
+		</developer>
+	</developers>
+
 	<scm>
-		<connection>scm:git:https://github.com/brunosouzas/mule4-circuit-breaker.git</connection>
-		<developerConnection>scm:git:https://github.com/brunosouzas/mule4-circuit-breaker.git</developerConnection>
-		<url>https://github.com/brunosouzas/mule4-circuit-breaker</url>
-		<tag>HEAD</tag>
+		<connection>scm:git:https://github.com/tenavu/tenavu-circuit-breaker.git</connection>
+		<developerConnection>scm:git:ssh://git@github.com/tenavu/tenavu-circuit-breaker.git</developerConnection>
+		<url>https://github.com/tenavu/tenavu-circuit-breaker</url>
 	</scm>
 
 	<properties>
@@ -35,8 +39,7 @@
 		<mule.api.version>1.9.17</mule.api.version>
 		<mule.extensions.api.version>1.9.18</mule.extensions.api.version>
 		<mule.sdk.api.version>1.2.0</mule.sdk.api.version>
-		<mule.extensions.maven.plugin.version>1.9.6</mule.extensions.maven.plugin.version>
-		<exchange.mule.maven.plugin.version>0.1.8</exchange.mule.maven.plugin.version>
+		<mule.extensions.maven.plugin.version>1.9.24</mule.extensions.maven.plugin.version>
 		<mule.module.extensions.spring.support.version>4.9.1</mule.module.extensions.spring.support.version>
 		<mule.version>4.9.1</mule.version>
 		<slf4j.version>2.0.9</slf4j.version>
@@ -51,24 +54,12 @@
 		<maven.clean.plugin.version>3.4.0</maven.clean.plugin.version>
 		<maven.resources.plugin.version>3.3.1</maven.resources.plugin.version>
 		<maven.antrun.plugin.version>3.1.0</maven.antrun.plugin.version>
-		<maven.release.plugin.version>3.3.1</maven.release.plugin.version>
 		<jacoco.maven.plugin.version>0.8.12</jacoco.maven.plugin.version>
 		<jacoco.coverage.minimum>0.80</jacoco.coverage.minimum>
 	</properties>
 
+	<!-- Public repositories only: Maven Central and MuleSoft's releases. No Exchange, no credential. -->
 	<repositories>
-		<!-- exchange-mule-maven-plugin's exchange-pre-deploy/exchange-deploy only inject the runId it
-		     needs into a <repositories> entry whose URL matches its own v3-without-organization regex
-		     (/api/v3/maven$, confirmed by disassembling ExchangeUriChecker) - the distributionManagement
-		     entry below (org-scoped, for uploads) doesn't count for this. Without this entry the plugin's
-		     own preConditions/status-check downloads fall through to mulesoft-releases and 404. Same URL
-		     mulesoft-orders-api uses. -->
-		<repository>
-			<id>anypoint-exchange-v3</id>
-			<name>Anypoint Exchange</name>
-			<url>https://maven.anypoint.mulesoft.com/api/v3/maven</url>
-			<layout>default</layout>
-		</repository>
 		<repository>
 			<id>mulesoft-releases</id>
 			<name>MuleSoft Releases Repository</name>
@@ -76,21 +67,6 @@
 			<layout>default</layout>
 		</repository>
 	</repositories>
-
-	<distributionManagement>
-		<repository>
-			<id>anypoint-exchange-v3</id>
-			<name>Anypoint Exchange</name>
-			<url>https://maven.anypoint.mulesoft.com/api/v3/organizations/${project.groupId}/maven</url>
-			<layout>default</layout>
-		</repository>
-		<snapshotRepository>
-			<id>anypoint-exchange-v3</id>
-			<name>Anypoint Exchange</name>
-			<url>https://maven.anypoint.mulesoft.com/api/v3/organizations/${project.groupId}/maven</url>
-			<layout>default</layout>
-		</snapshotRepository>
-	</distributionManagement>
 
 	<pluginRepositories>
 		<pluginRepository>
@@ -176,18 +152,6 @@
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-clean-plugin</artifactId>
 				<version>${maven.clean.plugin.version}</version>
-			</plugin>
-			<plugin>
-				<groupId>org.apache.maven.plugins</groupId>
-				<artifactId>maven-release-plugin</artifactId>
-				<version>${maven.release.plugin.version}</version>
-				<configuration>
-					<!-- release:prepare only (the release workflow publishes the tag itself). [skip ci]: a
-					     library releases on every merge, so neither release commit runs the workflow again. -->
-					<scmCommentPrefix>[skip ci] [maven-release-plugin] </scmCommentPrefix>
-					<tagNameFormat>v@{project.version}</tagNameFormat>
-					<pushChanges>true</pushChanges>
-				</configuration>
 			</plugin>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
@@ -354,50 +318,75 @@
 	</build>
 
 	<profiles>
-		<!-- exchange: the Exchange publish goals, active only in the release workflow (-Pexchange), so a plain
-		     `mvn install` needs no Anypoint account (mule4-circuit-breaker-demo-app builds this plugin from
-		     its tag). -->
+		<!--
+		  mvn -Prelease deploy: what Maven Central asks of a release, and only then, so that the default
+		  build stays light: the sources and the javadoc as jars, the signature (gpg) and the upload to
+		  the Central Portal (server id "central", its token). The release workflow runs it on a tag,
+		  with -DskipTests (the tests are the required checks the workflow's gate reads).
+		  -Dgpg.skip builds the same files without signing, to look at them.
+		-->
 		<profile>
-			<id>exchange</id>
+			<id>release</id>
 			<build>
 				<plugins>
 					<plugin>
-						<!-- Implements the Exchange Maven Facade v3 publish handshake for non-application assets
-						     (connectors/libraries). mule-maven-plugin provides the same handshake, but only for
-						     mule-application packaging (see mulesoft-orders-api), not mule-extension.
-
-						     exchange-pre-deploy rewrites the project's distributionManagement repository URL in
-						     place to inject a runId - it doesn't upload anything itself. The plain
-						     maven-deploy-plugin default-deploy execution (bound to the deploy phase by
-						     mule-extension's packaging, left enabled, NOT overridden here) then uploads the
-						     actual .jar/.pom/-mule-plugin.jar to that now-runId-scoped URL. exchange-deploy
-						     (deploy phase, declared after default-deploy so it runs after it - Maven runs a
-						     phase's default-lifecycle-bound goals before explicitly-declared same-phase
-						     executions) uploads the closing exchange-eof.json marker and polls Exchange's
-						     status endpoint until it finishes ingesting the artifact.
-
-						     exchange-pre-deploy is bound to install, before deploy: bound to deploy, the artifacts
-						     would upload before the URL holds the runId, and exchange-deploy's eof call then 500s;
-						     the profile keeps this authenticated call out of every build but the release's. -->
-						<groupId>org.mule.tools.maven</groupId>
-						<artifactId>exchange-mule-maven-plugin</artifactId>
-						<version>${exchange.mule.maven.plugin.version}</version>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-source-plugin</artifactId>
+						<version>3.4.0</version>
 						<executions>
 							<execution>
-								<id>exchange-pre-deploy</id>
-								<phase>install</phase>
+								<id>attach-sources</id>
 								<goals>
-									<goal>exchange-pre-deploy</goal>
-								</goals>
-							</execution>
-							<execution>
-								<id>exchange-deploy</id>
-								<phase>deploy</phase>
-								<goals>
-									<goal>exchange-deploy</goal>
+									<goal>jar-no-fork</goal>
 								</goals>
 							</execution>
 						</executions>
+					</plugin>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-javadoc-plugin</artifactId>
+						<version>3.12.0</version>
+						<executions>
+							<execution>
+								<id>attach-javadocs</id>
+								<goals>
+									<goal>jar</goal>
+								</goals>
+							</execution>
+						</executions>
+					</plugin>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-gpg-plugin</artifactId>
+						<version>3.2.8</version>
+						<executions>
+							<execution>
+								<id>sign-artifacts</id>
+								<phase>verify</phase>
+								<goals>
+									<goal>sign</goal>
+								</goals>
+								<configuration>
+									<!-- The key comes from the environment of the workflow, never a prompt. -->
+									<gpgArguments>
+										<arg>--pinentry-mode</arg>
+										<arg>loopback</arg>
+									</gpgArguments>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+					<plugin>
+						<groupId>org.sonatype.central</groupId>
+						<artifactId>central-publishing-maven-plugin</artifactId>
+						<version>0.12.0</version>
+						<extensions>true</extensions>
+						<configuration>
+							<publishingServerId>central</publishingServerId>
+							<!-- Nobody looks at the bundle in the Portal: once valid, it is published, and for good. -->
+							<autoPublish>true</autoPublish>
+							<waitUntil>published</waitUntil>
+						</configuration>
 					</plugin>
 				</plugins>
 			</build>

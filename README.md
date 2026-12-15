@@ -1,6 +1,6 @@
-# mule4-circuit-breaker
+# tenavu-circuit-breaker
 
-A circuit breaker plugin for Mule 4, written from scratch. It opens the circuit when a backend keeps failing on a sliding-window failure rate. State is kept in the Mule runtime's own persistent Object Store, the same mechanism CloudHub 2.0 uses to share data across an app's replicas — so a circuit opened by one replica is visible to the others, with the limits documented below.
+A circuit breaker for Mule 4, part of the [tenavu](https://tenavu.com) family. It opens the circuit when a backend keeps failing on a sliding-window failure rate. State is kept in the Mule runtime's own persistent Object Store, the same mechanism CloudHub 2.0 uses to share data across an app's replicas — so a circuit opened by one replica is visible to the others, with the limits documented below.
 
 ## Layout
 
@@ -12,7 +12,7 @@ src/main/java/.../circuitbreaker/
     ├── CircuitBreakerOperations.java      the single execute scope
     ├── state/        pure CLOSED/OPEN/HALF_OPEN decision logic
     ├── classify/      error-type classification (infra failure vs business error)
-    ├── error/         CIRCUIT-BREAKER:OPEN typed error
+    ├── error/         TENAVU-CIRCUIT-BREAKER:OPEN typed error
     └── store/         ObjectStoreCircuitStateStore, the persistent Object Store adapter
 src/test/java/         JUnit 5 unit tests — state machine, classification, storage (including a
                         replica-sharing test against the real Mule runtime mechanism), and the
@@ -28,15 +28,15 @@ src/test/munit/        MUnit DSL suite (not run by `mvn verify` in this environm
 ## Use
 
 ```xml
-<circuit-breaker:execute circuitBreakerKey="my-service" failureErrorTypes="HTTP:TIMEOUT,HTTP:CONNECTIVITY">
+<tenavu-circuit-breaker:execute circuitBreakerKey="my-service" failureErrorTypes="HTTP:TIMEOUT,HTTP:CONNECTIVITY">
     <http:request config-ref="my-service-config" path="/orders" method="GET" />
-</circuit-breaker:execute>
+</tenavu-circuit-breaker:execute>
 ```
 
 `circuitBreakerKey` identifies the circuit; calls sharing a key share circuit state. Every other parameter
 (`windowSize`, `minimumCalls`, `failureRateThreshold`, `resetTimeout`, `permittedCallsInHalfOpen`,
 `successThreshold`, `failureErrorTypes`) has a sensible default — see the operation's own parameter
-descriptions in Studio/the generated docs for details. A blocked call raises `CIRCUIT-BREAKER:OPEN`.
+descriptions in Studio/the generated docs for details. A blocked call raises `TENAVU-CIRCUIT-BREAKER:OPEN`.
 
 ## Limits of shared state
 
@@ -59,17 +59,17 @@ what the runtime plugs in underneath. That gives real cross-replica visibility, 
   concurrent first requests for a brand-new key produced no visible error, but the circuit needed more real
   failures than configured to open afterward (8 instead of 5) — consistent with this limit, though not
   provable from outside a pod; see
-  [`mule4-circuit-breaker-demo-app`'s evidence](https://github.com/brunosouzas/mule4-circuit-breaker-demo-app/blob/2d69847/evidence/BRU-58/first-write-concurrency.md).
+  [`tenavu-circuit-breaker-demo`'s evidence](https://github.com/tenavu/tenavu-circuit-breaker-demo/blob/2d69847/evidence/BRU-58/first-write-concurrency.md).
 - **Latency.** Persistent Object Store I/O (local disk, or CloudHub 2.0's managed backend over the
   network) is slower than the in-memory store this plugin used before BRU-54. Measured on a real CloudHub
   2.0 deployment (2 replicas, 0.1 vCore each): **+5.6 ms median** (+5.0 ms mean, +2.3 ms p95) per
-  `circuit-breaker:execute` call, isolated by comparing an endpoint that goes through the circuit breaker
+  `tenavu-circuit-breaker:execute` call, isolated by comparing an endpoint that goes through the circuit breaker
   against an identical one that doesn't. That's the cost of 4 Object Store operations
   (`CircuitBreakerOperations.execute()` calls `stateStore.update()` twice per invocation, each doing a
   locked read + write) against CloudHub 2.0's managed backend, under otherwise idle load — not a number for
   the Object Store's behaviour under concurrent load from many replicas at once, which this measurement
   didn't exercise. Method, raw samples and cross-replica proof:
-  [`mule4-circuit-breaker-demo-app`'s evidence](https://github.com/brunosouzas/mule4-circuit-breaker-demo-app/blob/2d69847/evidence/BRU-58/latency-summary.md)
+  [`tenavu-circuit-breaker-demo`'s evidence](https://github.com/tenavu/tenavu-circuit-breaker-demo/blob/2d69847/evidence/BRU-58/latency-summary.md)
   (BRU-58).
 
 ## Error classification and the privileged API
@@ -111,38 +111,34 @@ packages the plugin, and gates on line coverage.
 
 ## Use it in an application
 
-Build the plugin from its tag, then depend on it; no Anypoint account is needed:
+It is not on Maven Central yet (docs/release.md). Until then, build it and depend on it; no account is needed:
 
 ```bash
-git clone --branch v2.0.0 https://github.com/brunosouzas/mule4-circuit-breaker.git
-mvn -f mule4-circuit-breaker/pom.xml -DskipTests install
+git clone https://github.com/tenavu/tenavu-circuit-breaker.git
+mvn -f tenavu-circuit-breaker/pom.xml -DskipTests install
 ```
 
 ```xml
 <dependency>
-    <groupId>com.brunosouzas.mulesoft</groupId>
-    <artifactId>mule4-circuit-breaker</artifactId>
-    <version>2.0.0</version>
+    <groupId>com.tenavu</groupId>
+    <artifactId>tenavu-circuit-breaker-connector</artifactId>
+    <version>2.0.2-SNAPSHOT</version>
     <classifier>mule-plugin</classifier>
 </dependency>
 ```
 
-Each release is also published to the Anypoint Exchange of the author's trial organisation, under that
-organisation's ID as groupId.
+[tenavu-circuit-breaker-demo](https://github.com/tenavu/tenavu-circuit-breaker-demo) is an application that uses it.
 
 ## Delivery
 
-GitHub Actions, with the reusable workflow `mulesoft-library.yml` of
-[github-reusable-workflows](https://github.com/brunosouzas/github-reusable-workflows) (its
-`mulesoft/README.md` has the whole process):
+GitHub Actions, as the other tenavu connectors: CI builds and tests every pull request with no secret;
+release-please opens the release pull request, and its tag publishes the version to Maven Central
+(docs/release.md).
 
-- a pull request into `main` builds and runs the JUnit suite, with no secret;
-- merging it is the release: `release:prepare` tags `vX.Y.Z` and moves `main` to the next patch
-  `-SNAPSHOT`, then the tag is published to Exchange and gets a GitHub release. A minor or a major is set
-  in the pull request itself (for example `2.1.0-SNAPSHOT`).
-
-Versions 1.x were delivered by the Azure DevOps GitFlow pipeline the first article describes; their tags
-(`v1.0.0`, `v1.1.0`) still hold that pipeline.
+Versions up to 2.0.1 were published as `mule4-circuit-breaker` (`com.brunosouzas.mulesoft`), before the
+connector joined tenavu, and their tags stay: 1.x by the Azure DevOps GitFlow pipeline the first article
+describes, 2.0.x by GitHub Actions to an Anypoint Exchange. From 2.0.2 the connector is
+`com.tenavu:tenavu-circuit-breaker-connector`, with the prefix `tenavu-circuit-breaker`.
 
 ## Retry-only vs circuit breaker: a reproducible demo
 
@@ -153,10 +149,10 @@ ways:
 
 - **Retry only**: each request calls the backend directly, retrying up to 3 times with a fixed delay —
   every request exhausts its retries against the still-broken backend.
-- **Retry + circuit breaker**: each request's call is wrapped in `circuit-breaker:execute` (called directly
+- **Retry + circuit breaker**: each request's call is wrapped in `tenavu-circuit-breaker:execute` (called directly
   as a plain Java method, same rationale as `CircuitBreakerOperationsTest` — see the environment note in
   `pom.xml`). The first 5 requests feed the sliding window and trip the circuit; the remaining 15 get
-  `CIRCUIT-BREAKER:OPEN` immediately, without the backend ever being called again.
+  `TENAVU-CIRCUIT-BREAKER:OPEN` immediately, without the backend ever being called again.
 
 There is no standalone Mule runtime in this environment (the same limitation documented in `pom.xml` for
 the disabled MUnit execution), so this demo runs as a plain JUnit test instead of a deployed Mule
@@ -186,4 +182,5 @@ retry-only run — so a green `mvn test` run is itself the evidence.
 
 ## Licence
 
-[MIT](LICENSE)
+[Apache-2.0](LICENSE). tenavu is not affiliated with or endorsed by Salesforce or MuleSoft. Mule and
+MuleSoft are trademarks of Salesforce, Inc.
