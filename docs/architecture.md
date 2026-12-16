@@ -103,7 +103,7 @@ sequenceDiagram
 
 ## State storage
 
-`ObjectStoreCircuitStateStore` keeps one serialized `CircuitSnapshot` per key in the persistent Object Store `circuit-breaker-state`. Each update takes a lock for the key, reads the snapshot, applies the transition, then removes and stores the value.
+`ObjectStoreCircuitStateStore` keeps one serialized `CircuitSnapshot` per key in the persistent Object Store `tenavu-circuit-breaker-state`. Each update takes a lock for the key, reads the snapshot, applies the transition, then removes and stores the value.
 
 On a standalone runtime the persistent store is on local disk. On CloudHub 2.0 the runtime backs it with an implementation shared by the replicas of the app. The lock serializes updates **within one replica only**: there is no cross-replica lock, so concurrent writes of two replicas to the same key can overwrite each other. The [README](../README.md#limits-of-shared-state) describes this and the limit on the first write of the state.
 

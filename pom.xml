@@ -147,6 +147,23 @@
 	</dependencies>
 
 	<build>
+		<resources>
+			<!-- The descriptor takes the version from this pom (release-please sets it); nothing else is filtered. -->
+			<resource>
+				<directory>src/main/resources</directory>
+				<filtering>true</filtering>
+				<includes>
+					<include>META-INF/mule-artifact/mule-artifact.json</include>
+				</includes>
+			</resource>
+			<resource>
+				<directory>src/main/resources</directory>
+				<filtering>false</filtering>
+				<excludes>
+					<exclude>META-INF/mule-artifact/mule-artifact.json</exclude>
+				</excludes>
+			</resource>
+		</resources>
 		<plugins>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
