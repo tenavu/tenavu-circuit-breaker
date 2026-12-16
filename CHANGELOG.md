@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.1](https://github.com/tenavu/tenavu-circuit-breaker/compare/v2.1.0...v2.1.1) (2026-12-16)
+
+
+### Documentation
+
+* 2.1.0 is on Maven Central ([#27](https://github.com/tenavu/tenavu-circuit-breaker/issues/27)) ([a98133e](https://github.com/tenavu/tenavu-circuit-breaker/commit/a98133ee62c2d2e8c7bf2258baf50e837477e6ff))
+
 ## [2.1.0](https://github.com/tenavu/tenavu-circuit-breaker/compare/v2.0.1...v2.1.0) (2026-12-16)
 
 
