@@ -29,7 +29,7 @@ import org.mule.runtime.extension.api.annotation.Alias;
  *   <li>The {@link LockFactory} lock below serializes reads/writes to a given circuit key <i>within one
  *   replica</i>. It is not a distributed lock: two replicas writing to the same circuit key at the same
  *   time race at the file/storage level, with no cross-replica coordination.</li>
- *   <li>The very first time the {@code circuit-breaker-state} partition is created, if two replicas both
+ *   <li>The very first time the {@code tenavu-circuit-breaker-state} partition is created, if two replicas both
  *   race to create it before either has persisted anything, the Mule runtime's persistent Object Store
  *   implementation can let each replica create its own separate backing location — an unmitigated
  *   runtime-internal behaviour, not something this adapter can coordinate around.</li>
@@ -38,8 +38,8 @@ import org.mule.runtime.extension.api.annotation.Alias;
 @Alias("object-store")
 public class ObjectStoreCircuitStateStore implements CircuitStateStore {
 
-  private static final String OBJECT_STORE_NAME = "circuit-breaker-state";
-  private static final String LOCK_PREFIX = "circuit-breaker:state:";
+  private static final String OBJECT_STORE_NAME = "tenavu-circuit-breaker-state";
+  private static final String LOCK_PREFIX = "tenavu-circuit-breaker:state:";
 
   private ObjectStoreManager objectStoreManager;
   private LockFactory lockFactory;

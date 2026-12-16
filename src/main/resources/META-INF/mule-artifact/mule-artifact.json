@@ -3,7 +3,7 @@
     "id": "java",
     "attributes": {
       "type": "com.tenavu.circuitbreaker.internal.CircuitBreakerExtension",
-      "version": "1.0.0-SNAPSHOT"
+      "version": "${project.version}"
     }
   },
   "minMuleVersion": "4.9.1",

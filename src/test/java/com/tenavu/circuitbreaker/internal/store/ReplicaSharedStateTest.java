@@ -47,7 +47,7 @@ import org.mule.runtime.core.internal.store.PartitionedPersistentObjectStore;
 @SuppressWarnings("deprecation")
 class ReplicaSharedStateTest {
 
-  private static final String PARTITION = "circuit-breaker-state";
+  private static final String PARTITION = "tenavu-circuit-breaker-state";
 
   @Test
   void circuitOpenedByOneReplicaIsVisibleToAnotherSharingTheSameBackingLocation(@TempDir File sharedWorkingDirectory)
