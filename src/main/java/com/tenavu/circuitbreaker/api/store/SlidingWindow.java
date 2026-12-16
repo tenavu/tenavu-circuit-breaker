@@ -1,6 +1,9 @@
 package com.tenavu.circuitbreaker.api.store;
 
+import java.io.IOException;
+import java.io.ObjectInputStream;
 import java.io.Serializable;
+import java.util.Arrays;
 import java.util.BitSet;
 import java.util.Objects;
 
@@ -8,8 +11,11 @@ import java.util.Objects;
  * A fixed-size circular buffer of the last {@code capacity} call outcomes (failure/success), used to
  * evaluate the failure rate that drives the CLOSED-to-OPEN transition (ADR-001).
  *
- * <p>Outcomes are packed one bit per call in a {@link BitSet} (1 = failure, 0 = success) rather than a
- * {@code boolean[]}, keeping the serialized payload small. A running {@code failureCount} is kept in sync
+ * <p>Outcomes are packed one bit per call in a {@code long[]} (1 = failure, 0 = success) rather than a
+ * {@code boolean[]}, keeping the serialized payload small. Not a {@link BitSet}: Object Store v2
+ * serializes the snapshot by reading its fields with reflection, and on Java 17 it cannot open
+ * {@code BitSet}'s private fields (SW-443). A window written by 2.1.0, with a {@code BitSet} named
+ * {@code outcomes}, is still read: see {@link #readObject}. A running {@code failureCount} is kept in sync
  * on every write, so the failure rate never requires rescanning the window: recording an outcome and
  * reading the rate are both O(1), which keeps the per-call overhead of the plugin negligible, and the
  * object is immediately usable after deserialization from a state store with no recomputation step.
@@ -21,14 +27,14 @@ public final class SlidingWindow implements Serializable {
 
   private static final long serialVersionUID = 1L;
 
-  private final BitSet outcomes;
-  private final int capacity;
+  private long[] outcomeBits;
+  private int capacity;
   private int writeIndex;
   private int filledCount;
   private int failureCount;
 
-  private SlidingWindow(BitSet outcomes, int capacity, int writeIndex, int filledCount, int failureCount) {
-    this.outcomes = outcomes;
+  private SlidingWindow(long[] outcomeBits, int capacity, int writeIndex, int filledCount, int failureCount) {
+    this.outcomeBits = outcomeBits;
     this.capacity = capacity;
     this.writeIndex = writeIndex;
     this.filledCount = filledCount;
@@ -39,7 +45,7 @@ public final class SlidingWindow implements Serializable {
     if (capacity <= 0) {
       throw new IllegalArgumentException("windowSize must be greater than zero, got " + capacity);
     }
-    return new SlidingWindow(new BitSet(capacity), capacity, 0, 0, 0);
+    return new SlidingWindow(new long[words(capacity)], capacity, 0, 0, 0);
   }
 
   /**
@@ -47,15 +53,15 @@ public final class SlidingWindow implements Serializable {
    * outcome once the window has wrapped around.
    */
   public SlidingWindow record(boolean isFailure) {
-    BitSet nextOutcomes = (BitSet) outcomes.clone();
+    long[] nextOutcomes = outcomeBits.clone();
     int nextFailureCount = failureCount;
 
     boolean wasWrapping = filledCount == capacity;
-    if (wasWrapping && outcomes.get(writeIndex)) {
+    if (wasWrapping && isSet(outcomeBits, writeIndex)) {
       nextFailureCount--;
     }
 
-    nextOutcomes.set(writeIndex, isFailure);
+    set(nextOutcomes, writeIndex, isFailure);
     if (isFailure) {
       nextFailureCount++;
     }
@@ -100,12 +106,50 @@ public final class SlidingWindow implements Serializable {
         && writeIndex == that.writeIndex
         && filledCount == that.filledCount
         && failureCount == that.failureCount
-        && outcomes.equals(that.outcomes);
+        && Arrays.equals(outcomeBits, that.outcomeBits);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(outcomes, capacity, writeIndex, filledCount, failureCount);
+    return Objects.hash(Arrays.hashCode(outcomeBits), capacity, writeIndex, filledCount, failureCount);
+  }
+
+  private static int words(int capacity) {
+    return (capacity + 63) / 64;
+  }
+
+  private static boolean isSet(long[] bits, int index) {
+    return (bits[index >>> 6] & (1L << index)) != 0;
+  }
+
+  private static void set(long[] bits, int index, boolean value) {
+    if (value) {
+      bits[index >>> 6] |= 1L << index;
+    } else {
+      bits[index >>> 6] &= ~(1L << index);
+    }
+  }
+
+  /**
+   * Reads both forms of the window with Java serialization: this one ({@code outcomeBits}) and the one
+   * 2.1.0 and earlier wrote ({@code outcomes}, a {@link BitSet}), so a state already in a persistent
+   * store survives the upgrade.
+   */
+  private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
+    ObjectInputStream.GetField fields = in.readFields();
+    capacity = fields.get("capacity", 0);
+    writeIndex = fields.get("writeIndex", 0);
+    filledCount = fields.get("filledCount", 0);
+    failureCount = fields.get("failureCount", 0);
+    if (fields.getObjectStreamClass().getField("outcomeBits") != null) {
+      outcomeBits = (long[]) fields.get("outcomeBits", null);
+    } else {
+      BitSet old = (BitSet) fields.get("outcomes", null);
+      outcomeBits = Arrays.copyOf(old == null ? new long[0] : old.toLongArray(), words(capacity));
+    }
+    if (capacity <= 0 || outcomeBits == null || outcomeBits.length != words(capacity)) {
+      throw new java.io.InvalidObjectException("Not a sliding window of the circuit breaker");
+    }
   }
 
   @Override
