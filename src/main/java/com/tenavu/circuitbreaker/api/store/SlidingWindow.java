@@ -1,6 +1,7 @@
 package com.tenavu.circuitbreaker.api.store;
 
 import java.io.IOException;
+import java.io.InvalidObjectException;
 import java.io.ObjectInputStream;
 import java.io.Serializable;
 import java.util.Arrays;
@@ -141,15 +142,32 @@ public final class SlidingWindow implements Serializable {
     writeIndex = fields.get("writeIndex", 0);
     filledCount = fields.get("filledCount", 0);
     failureCount = fields.get("failureCount", 0);
-    if (fields.getObjectStreamClass().getField("outcomeBits") != null) {
+    java.io.ObjectStreamClass stream = fields.getObjectStreamClass();
+    if (stream.getField("outcomeBits") != null) {
       outcomeBits = (long[]) fields.get("outcomeBits", null);
-    } else {
+    } else if (stream.getField("outcomes") != null) {
       BitSet old = (BitSet) fields.get("outcomes", null);
-      outcomeBits = Arrays.copyOf(old == null ? new long[0] : old.toLongArray(), words(capacity));
+      outcomeBits = old == null || capacity <= 0 ? null : Arrays.copyOf(old.toLongArray(), words(capacity));
     }
-    if (capacity <= 0 || outcomeBits == null || outcomeBits.length != words(capacity)) {
-      throw new java.io.InvalidObjectException("Not a sliding window of the circuit breaker");
+    if (!isConsistent()) {
+      throw new InvalidObjectException("Not a sliding window of the circuit breaker");
     }
+  }
+
+  /** The bits and the counters agree, so a window read from a store cannot break a later call. */
+  private boolean isConsistent() {
+    if (capacity <= 0 || outcomeBits == null || outcomeBits.length != words(capacity)
+        || writeIndex < 0 || writeIndex >= capacity || filledCount < 0 || filledCount > capacity) {
+      return false;
+    }
+    int bits = 0;
+    for (long word : outcomeBits) {
+      bits += Long.bitCount(word);
+    }
+    int lastWordBits = capacity % 64;
+    boolean nothingPastCapacity = lastWordBits == 0
+        || (outcomeBits[outcomeBits.length - 1] >>> lastWordBits) == 0;
+    return nothingPastCapacity && bits == failureCount;
   }
 
   @Override

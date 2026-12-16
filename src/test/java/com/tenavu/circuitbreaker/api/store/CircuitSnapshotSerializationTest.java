@@ -1,11 +1,12 @@
 package com.tenavu.circuitbreaker.api.store;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.io.InvalidObjectException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.lang.reflect.Field;
@@ -65,8 +66,56 @@ class CircuitSnapshotSerializationTest {
       assertEquals(snapshot.getWindow(), read.getWindow());
       assertEquals(snapshot.getWindow().getFailureCount(), read.getWindow().getFailureCount());
       assertEquals(snapshot.getState(), read.getState());
-      assertTrue(read.getWindow().record(true).getFilledCount() == 70);
+      assertEquals(70, read.getWindow().record(true).getFilledCount());
     }
+  }
+
+  @Test
+  void aWindowWhoseCountersDisagreeWithItsBitsIsRefused() throws Exception {
+    SlidingWindow window = SlidingWindow.empty(5).record(true).record(false);
+    byte[] bytes = serialize(window);
+    // The last int 1 in the stream is the low half of the window's one word of bits: 1 becomes 7,
+    // three failures in the bits for a failureCount of one.
+    byte[] broken = replaceLastInt(bytes, 1, 7);
+    assertThrows(InvalidObjectException.class, () -> deserialize(broken));
+  }
+
+  @Test
+  void aWindowWithItsWriteIndexOutsideIsRefused() throws Exception {
+    SlidingWindow window = SlidingWindow.empty(5).record(true).record(false);
+    // The ints are written in field-name order: capacity, failureCount, filledCount, writeIndex.
+    byte[] broken = replaceLastInt(serialize(window), 2, 99);
+    assertThrows(InvalidObjectException.class, () -> deserialize(broken));
+  }
+
+  private static byte[] serialize(Object value) throws Exception {
+    ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+    try (ObjectOutputStream out = new ObjectOutputStream(bytes)) {
+      out.writeObject(value);
+    }
+    return bytes.toByteArray();
+  }
+
+  private static Object deserialize(byte[] bytes) throws Exception {
+    try (ObjectInputStream in = new ObjectInputStream(new ByteArrayInputStream(bytes))) {
+      return in.readObject();
+    }
+  }
+
+  /** Replaces the last 4-byte big-endian occurrence of {@code from} with {@code to}. */
+  private static byte[] replaceLastInt(byte[] bytes, int from, int to) {
+    byte[] copy = bytes.clone();
+    for (int i = copy.length - 4; i >= 0; i--) {
+      int value = ((copy[i] & 0xff) << 24) | ((copy[i + 1] & 0xff) << 16) | ((copy[i + 2] & 0xff) << 8) | (copy[i + 3] & 0xff);
+      if (value == from) {
+        copy[i] = (byte) (to >>> 24);
+        copy[i + 1] = (byte) (to >>> 16);
+        copy[i + 2] = (byte) (to >>> 8);
+        copy[i + 3] = (byte) to;
+        return copy;
+      }
+    }
+    throw new IllegalStateException("int " + from + " not found");
   }
 
   private static void walk(Class<?> type, Set<Class<?>> seen, List<String> refused) {
