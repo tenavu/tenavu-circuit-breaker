@@ -28,10 +28,11 @@ Article: none
   `unit`, the JUnit tests alone)
 - Required checks on `main`: `build / verify`, `openspec / validate`, `workflows / lint`. Renaming a
   job changes the ruleset
-- Run locally: not applicable; the demo application is `tenavu/tenavu-circuit-breaker-demo`
+- Run locally: not applicable; the example application is `tenavu/tenavu-examples` (`charge-card` in
+  `src/main/mule/impl/payments.xml`)
 - Deliver and verify: docs/release.md. release-please opens the release pull request, its merge makes
   the tag, `release.yml` publishes to Maven Central only when the repository variable
-  `MAVEN_CENTRAL_PUBLISH` is true (off until the owner turns it on)
+  `MAVEN_CENTRAL_PUBLISH` is true (on since 2.1.0)
 
 ## Rules for this repository
 
