@@ -111,18 +111,13 @@ packages the plugin, and gates on line coverage.
 
 ## Use it in an application
 
-It is not on Maven Central yet (docs/release.md). Until then, build it and depend on it; no account is needed:
-
-```bash
-git clone https://github.com/tenavu/tenavu-circuit-breaker.git
-mvn -f tenavu-circuit-breaker/pom.xml -DskipTests install
-```
+It is on Maven Central from 2.1.0; no account and no repository besides Maven Central are needed:
 
 ```xml
 <dependency>
     <groupId>com.tenavu</groupId>
     <artifactId>tenavu-circuit-breaker-connector</artifactId>
-    <version>2.0.2-SNAPSHOT</version>
+    <version>2.1.0</version>
     <classifier>mule-plugin</classifier>
 </dependency>
 ```
@@ -137,7 +132,7 @@ release-please opens the release pull request, and its tag publishes the version
 
 Versions up to 2.0.1 were published as `mule4-circuit-breaker` (`com.brunosouzas.mulesoft`), before the
 connector joined tenavu, and their tags stay: 1.x by the Azure DevOps GitFlow pipeline the first article
-describes, 2.0.x by GitHub Actions to an Anypoint Exchange. From 2.0.2 the connector is
+describes, 2.0.x by GitHub Actions to an Anypoint Exchange. From 2.1.0, its first version on Maven Central, the connector is
 `com.tenavu:tenavu-circuit-breaker-connector`, with the prefix `tenavu-circuit-breaker`.
 
 ## Retry-only vs circuit breaker: a reproducible demo
