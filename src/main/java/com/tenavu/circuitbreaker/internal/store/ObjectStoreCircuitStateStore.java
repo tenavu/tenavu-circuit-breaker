@@ -14,10 +14,9 @@ import org.mule.runtime.extension.api.annotation.Alias;
 
 /**
  * Default {@link CircuitStateStore} adapter, backed by the Mule runtime's own Object Store, configured as
- * <b>persistent</b> (BRU-54). This is the same mechanism the Mule runtime uses to share data across
- * CloudHub 2.0 replicas of one deployment: locally/standalone it persists to disk under the working
- * directory; on CloudHub 2.0 the runtime backs it with its own managed, replica-shared implementation
- * instead. No separate adapter class is needed for that — the port stays the same, only this one setting
+ * <b>persistent</b> (BRU-54). Locally/standalone it persists to disk under the working directory. On
+ * CloudHub 2.0 the replicas of one deployment share it only with Object Store v2 or in Runtime Cluster
+ * Mode; by default each replica has its own. No separate adapter class is needed for that — the port stays the same, only this one setting
  * changes what backs it.
  *
  * <p>Every circuit's {@link CircuitSnapshot} is kept as a single value under one key in one shared,

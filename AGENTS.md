@@ -1,8 +1,8 @@
 # tenavu-circuit-breaker: project context
 
 A Mule 4 extension that stops calling a backend whose recent failure rate is too high. It opens the circuit
-on a sliding-window failure rate and keeps the state in the runtime's persistent Object Store, the one
-CloudHub 2.0 shares across an application's replicas. Mule developers add it to an application as a Maven
+on a sliding-window failure rate and keeps the state in the runtime's persistent Object Store, which
+CloudHub 2.0 shares across an application's replicas only with Object Store v2 or in Runtime Cluster Mode. Mule developers add it to an application as a Maven
 dependency.
 
 ## Technology

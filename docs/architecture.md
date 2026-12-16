@@ -9,7 +9,7 @@ flowchart LR
     Flow[Mule flow] -->|wraps a processor chain| CB[tenavu-circuit-breaker:execute]
     CB -->|runs the chain while allowed| Backend[Backend service]
     CB -->|reads and writes state per key| Store[(Persistent Object Store)]
-    Replica[Other replicas of the app] -->|same store| Store
+    Replica[Other replicas of the app] -.->|same store with Object Store v2 or cluster mode| Store
     CB -.->|TENAVU-CIRCUIT-BREAKER:OPEN| Flow
 ```
 
@@ -105,7 +105,7 @@ sequenceDiagram
 
 `ObjectStoreCircuitStateStore` keeps one serialized `CircuitSnapshot` per key in the persistent Object Store `tenavu-circuit-breaker-state`. Each update takes a lock for the key, reads the snapshot, applies the transition, then removes and stores the value.
 
-On a standalone runtime the persistent store is on local disk. On CloudHub 2.0 the runtime backs it with an implementation shared by the replicas of the app. The lock serializes updates **within one replica only**: there is no cross-replica lock, so concurrent writes of two replicas to the same key can overwrite each other. The [README](../README.md#limits-of-shared-state) describes this and the limit on the first write of the state.
+On a standalone runtime the persistent store is on local disk. On CloudHub 2.0 the replicas of the app share it only with Object Store v2 (2.1.1 or later) or in Runtime Cluster Mode; by default each replica has its own. The lock this plugin takes serializes updates **within one replica**; across replicas, concurrent writes to the same key can overwrite each other. That limit comes from the design and was not measured with Object Store v2 or in Runtime Cluster Mode. The [README](../README.md#limits-of-shared-state) describes this and the limit on the first write of the state.
 
 ## Module map
 

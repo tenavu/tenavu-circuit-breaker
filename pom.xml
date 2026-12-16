@@ -8,7 +8,7 @@
 	<packaging>mule-extension</packaging>
 
 	<name>tenavu circuit breaker connector</name>
-	<description>A circuit breaker for Mule 4, part of the tenavu family: a sliding-window failure-rate trigger, with its state shared across replicas</description>
+	<description>A circuit breaker for Mule 4, part of the tenavu family: a sliding-window failure-rate trigger, with its state in the runtime's persistent Object Store</description>
 	<url>https://github.com/tenavu/tenavu-circuit-breaker</url>
 
 	<licenses>
