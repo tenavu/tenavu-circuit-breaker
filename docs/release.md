@@ -1,8 +1,8 @@
 # Release
 
 How a version of the connector reaches Maven Central (`com.tenavu:tenavu-circuit-breaker-connector`), and what
-the repository owner sets up once. Nothing here publishes by itself: both workflows are off until the
-repository variables below are `true`.
+the repository owner sets up once. Both workflows run only while the repository variables below are `true`;
+they are since 2026-12-16, and 2.1.0 was the first version published.
 
 ## The flow
 
@@ -30,7 +30,7 @@ Locally, nothing needs a credential: `mvn clean verify` is the test;
 
 ## One-time setup (owner)
 
-None of this is done by a pull request. Steps 1 and 2 are the family's, shared with the other connectors. State on 2026-12-15 is in the last column.
+None of this is done by a pull request. Steps 1 and 2 are the family's, shared with the other connectors. State on 2026-12-16 is in the last column.
 
 | # | Step | State |
 |---|---|---|
@@ -41,7 +41,7 @@ None of this is done by a pull request. Steps 1 and 2 are the family's, shared w
 | 5 | Ruleset `tags: v*`: only the App creates the tags, nobody moves or deletes one | done (2026-12-15) |
 | 6 | Environment `maven-central` with a reviewer, and its four secrets | done, with branch policy `main` and tag policy `v*` |
 | 7 | SNAPSHOTs enabled for the namespace in the Portal, a branch policy `main` on `maven-central`, and the variable `MAVEN_SNAPSHOT_PUBLISH` | done: first SNAPSHOT published and resolved on 2026-12-15 |
-| 8 | The two switches | open: only after a CloudHub test with the tenavu connectors together |
+| 8 | The two switches | done (2026-12-16): the owner released 2.1.0 before the CloudHub test with the tenavu connectors together, which stays to be done |
 
 A pull request or a tag made with `GITHUB_TOKEN` starts no workflow, which is why release-please needs the App.
 
@@ -63,7 +63,7 @@ gh api -X POST repos/tenavu/tenavu-circuit-breaker/environments/maven-central/de
 # CENTRAL_USERNAME, CENTRAL_PASSWORD, GPG_PRIVATE_KEY and GPG_PASSPHRASE: `op read ... | gh secret set <NAME> --env maven-central -R tenavu/tenavu-circuit-breaker`, one for each, from the items of the vault
 ```
 
-Step 8, only when everything above is done and the version is final:
+Step 8, when everything above is done and the version is final (done on 2026-12-16):
 
 ```bash
 gh variable set RELEASE_PLEASE_ENABLED --body true -R tenavu/tenavu-circuit-breaker
