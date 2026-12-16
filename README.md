@@ -15,7 +15,7 @@ src/main/java/.../circuitbreaker/
     ├── error/         TENAVU-CIRCUIT-BREAKER:OPEN typed error
     └── store/         ObjectStoreCircuitStateStore, the persistent Object Store adapter
 src/test/java/         JUnit 5 unit tests — state machine, classification, storage (including a
-                        replica-sharing test against the real Mule runtime mechanism), and the
+                        shared-store test against the real Mule runtime mechanism), and the
                         execute scope itself, exercised directly as a plain Java method
 src/test/munit/        MUnit DSL suite (not run by `mvn verify` in this environment — see pom.xml)
 ```
@@ -52,7 +52,8 @@ this plugin changes between them, only what the runtime plugs in underneath:
 - **[Runtime Cluster Mode](https://docs.mulesoft.com/cloudhub-2/ch2-clustering): shared.**
 
 Measured on CloudHub 2.0 with 2 replicas on 2026-12-16: [the evidence](https://github.com/tenavu/tenavu-tests/tree/main/evidence/circuit-breaker-replicas-2-1-0). With the state shared, two
-concrete limits:
+limits follow from the design. They come from reading the runtime's local persistent store and from runs
+on the default deployment; neither was measured with Object Store v2 or in Runtime Cluster Mode:
 
 - **No cross-replica lock.** The lock this plugin takes (`LockFactory`) only serializes reads/writes to a
   circuit key *within one replica*. Two replicas writing to the same `circuitBreakerKey` at close to the

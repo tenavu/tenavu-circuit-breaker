@@ -25,7 +25,7 @@ Alternatives not taken: a counter of consecutive failures, which a few unrelated
 - A sliding window needs more state per key and more edge cases than a counter.
 - The scope's success and error callbacks record the outcome of every allowed call, with nothing to add in the flow.
 - The parameters are repeated on every use of the scope. Uses of the same key with different parameters act on the same state.
-- State is visible across replicas, but the lock is local to a replica: there is no cross-replica lock, and concurrent writes can be lost. The first write of the state is not coordinated either ([README](../../README.md#limits-of-shared-state)).
+- State is visible across replicas when the deployment shares the Object Store (Object Store v2 or Runtime Cluster Mode on CloudHub 2.0), but the lock is local to a replica: there is no cross-replica lock, and concurrent writes can be lost. The first write of the state is not coordinated either ([README](../../README.md#limits-of-shared-state)).
 - Every call pays Object Store I/O.
 - The privileged package is outside the SDK's compatibility guarantee and can change between runtime versions. `ErrorClassifierTest` covers the exception shape the plugin relies on, to make such a change fail the build.
 - Review this decision if the Mule SDK exposes the error type of a scope's failure through a public API, or if a runtime upgrade changes the exceptions the callback receives.

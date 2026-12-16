@@ -23,9 +23,8 @@ import org.mule.runtime.core.internal.store.PartitionedPersistentObjectStore;
  * {@code org.mule.runtime.core.internal.store.PartitionedPersistentObjectStore}, which persists each
  * partition to {@code <workingDirectory>/objectstore/<random-UUID>/}, discovering existing partitions by
  * scanning that directory for {@code partition-descriptor} files on {@code open()}. On CloudHub 2.0 the
- * same {@code persistent(true)} setting is backed by the runtime's own managed, replica-shared
- * implementation instead — this test cannot reach that (no CloudHub 2.0 access for this personal
- * project), but it proves the same client-facing contract this adapter relies on: two independent
+ * replicas share the store only with Object Store v2 or in Runtime Cluster Mode (measured in tenavu-tests,
+ * evidence/circuit-breaker-replicas-2-1-0); this test cannot reach CloudHub, but it proves the same client-facing contract this adapter relies on: two independent
  * instances pointed at the same backing location see each other's writes.
  *
  * <p><b>Why this touches an internal Mule Runtime class</b>: {@code PartitionedPersistentObjectStore} is
