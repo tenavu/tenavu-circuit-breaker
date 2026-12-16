@@ -38,7 +38,8 @@ import org.mule.runtime.extension.api.runtime.route.Chain;
  * storage is fixed to the Object Store adapter for the same reason (not a DSL-configurable parameter) —
  * see {@link com.tenavu.circuitbreaker.internal.store.ObjectStoreCircuitStateStore}
  * for how that same adapter, configured persistent (BRU-54), shares state across CloudHub 2.0 replicas
- * without needing a distributed-specific implementation.
+ * when the deployment shares its Object Store (Object Store v2 or Runtime Cluster Mode), without needing a
+ * distributed-specific implementation.
  */
 public class CircuitBreakerOperations implements Initialisable {
 

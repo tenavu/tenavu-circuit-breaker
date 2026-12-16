@@ -1,6 +1,6 @@
 # tenavu-circuit-breaker
 
-A circuit breaker for Mule 4, part of the [tenavu](https://tenavu.com) family. It opens the circuit when a backend keeps failing on a sliding-window failure rate. State is kept in the Mule runtime's own persistent Object Store, the same mechanism CloudHub 2.0 uses to share data across an app's replicas — so a circuit opened by one replica is visible to the others, with the limits documented below.
+A circuit breaker for Mule 4, part of the [tenavu](https://tenavu.com) family. It opens the circuit when a backend keeps failing on a sliding-window failure rate. State is kept in the Mule runtime's own persistent Object Store. On CloudHub 2.0 the replicas of an application share that store only when it runs with Object Store v2 or in Runtime Cluster Mode; then a circuit opened by one replica is visible to the others, with the limits documented below.
 
 ## Layout
 
@@ -41,9 +41,18 @@ descriptions in Studio/the generated docs for details. A blocked call raises `TE
 ## Limits of shared state
 
 State is stored in a *persistent* Object Store (`ObjectStoreCircuitStateStore`). Locally/standalone that
-means the runtime's working directory on disk; on CloudHub 2.0 the runtime backs the same setting with its
-own managed, replica-shared implementation instead — no code in this plugin changes between the two, only
-what the runtime plugs in underneath. That gives real cross-replica visibility, with two concrete limits:
+means the runtime's working directory on disk. On CloudHub 2.0 it depends on the deployment, and no code in
+this plugin changes between them, only what the runtime plugs in underneath:
+
+- **By default, not shared.** Each replica keeps its own state, and a circuit opens on a replica only
+  after that replica's own failures.
+- **[Object Store v2](https://docs.mulesoft.com/object-store/osv2-guide) on: shared.** Needs 2.1.1 or later; with 2.1.0 every call through the scope
+  fails with `MULE:UNKNOWN`, because Object Store v2 could not serialize the window (`java.util.BitSet`)
+  on Java 17.
+- **[Runtime Cluster Mode](https://docs.mulesoft.com/cloudhub-2/ch2-clustering): shared.**
+
+Measured on CloudHub 2.0 with 2 replicas on 2026-12-16: [the evidence](https://github.com/tenavu/tenavu-tests/tree/main/evidence/circuit-breaker-replicas-2-1-0). With the state shared, two
+concrete limits:
 
 - **No cross-replica lock.** The lock this plugin takes (`LockFactory`) only serializes reads/writes to a
   circuit key *within one replica*. Two replicas writing to the same `circuitBreakerKey` at close to the
@@ -57,8 +66,8 @@ what the runtime plugs in underneath. That gives real cross-replica visibility, 
   reading the runtime's own `PartitionedPersistentObjectStore`/`PersistentObjectStorePartition` classes
   (see `ReplicaSharedStateTest`), not assumed. On a real CloudHub 2.0 deployment (2 replicas), sending two
   concurrent first requests for a brand-new key produced no visible error, but the circuit needed more real
-  failures than configured to open afterward (8 instead of 5) — consistent with this limit, though not
-  provable from outside a pod; see
+  failures than configured to open afterward (8 instead of 5). That run, on a 1.x version with the
+  default deployment, also fits a separate state per replica, which is what the default gives; see
   [`tenavu-circuit-breaker-demo`'s evidence](https://github.com/tenavu/tenavu-circuit-breaker-demo/blob/2d69847/evidence/BRU-58/first-write-concurrency.md).
 - **Latency.** Persistent Object Store I/O (local disk, or CloudHub 2.0's managed backend over the
   network) is slower than the in-memory store this plugin used before BRU-54. Measured on a real CloudHub
@@ -68,7 +77,8 @@ what the runtime plugs in underneath. That gives real cross-replica visibility, 
   (`CircuitBreakerOperations.execute()` calls `stateStore.update()` twice per invocation, each doing a
   locked read + write) against CloudHub 2.0's managed backend, under otherwise idle load — not a number for
   the Object Store's behaviour under concurrent load from many replicas at once, which this measurement
-  didn't exercise. Method, raw samples and cross-replica proof:
+  didn't exercise. Measured with the default deployment, before 2.1.1; not measured with Object Store v2 or
+  Runtime Cluster Mode. Method and raw samples:
   [`tenavu-circuit-breaker-demo`'s evidence](https://github.com/tenavu/tenavu-circuit-breaker-demo/blob/2d69847/evidence/BRU-58/latency-summary.md)
   (BRU-58).
 
@@ -111,13 +121,13 @@ packages the plugin, and gates on line coverage.
 
 ## Use it in an application
 
-It is on Maven Central from 2.1.0; no account and no repository besides Maven Central are needed:
+It is on Maven Central from 2.1.0 (use 2.1.1 or later with Object Store v2); no account and no repository besides Maven Central are needed:
 
 ```xml
 <dependency>
     <groupId>com.tenavu</groupId>
     <artifactId>tenavu-circuit-breaker-connector</artifactId>
-    <version>2.1.0</version>
+    <version>2.1.1</version>
     <classifier>mule-plugin</classifier>
 </dependency>
 ```
