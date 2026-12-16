@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500" viewBox="0 0 500 500" role="img" aria-labelledby="tenavu-circuit-breaker-title tenavu-circuit-breaker-desc" font-family="'IBM Plex Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+  <title id="tenavu-circuit-breaker-title">tenavu-circuit-breaker</title>
+  <desc id="tenavu-circuit-breaker-desc">tenavu-logger icon: the plug of tenavu with its sign cut out.</desc>
+  <rect width="500" height="500" fill="#F6F3EC"/>
+  <g transform="scale(10)">
+    <g transform="translate(9 9) scale(1)" stroke="none">
+      <path d="M5.5 2 H7.425 V5.6 H8.575 V2 H10.625 V5.6 H11.775 V2 H13.825 V5.6 H14.975 V2 H17.025 V5.6 H18.175 V2 H20.225 V5.6 H21.375 V2 H23.425 V5.6 H24.575 V2 H26.5 Q29.5 2 29.5 5 V21.5 Q29.5 24 27 24 H23.5 V27 Q23.5 30 20.5 30 H11.5 Q8.5 30 8.5 27 V24 H5 Q2.5 24 2.5 21.5 V5 Q2.5 2 5.5 2 Z M10.2 19.3 L11.325 19.3 L18.817 8.812 A1.7 1.7 0 0 1 21.583 10.788 L13.583 21.988 A1.7 1.7 0 0 1 12.2 22.7 L10.2 22.7 A1.7 1.7 0 0 1 10.2 19.3 Z M19.4 19.3 L21.8 19.3 A1.7 1.7 0 0 1 21.8 22.7 L19.4 22.7 A1.7 1.7 0 0 1 19.4 19.3 Z" fill="#0B6E75" fill-rule="evenodd"/>
+    </g>
+  </g>
+</svg>
