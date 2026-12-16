@@ -19,8 +19,14 @@ they are since 2026-12-16, and 2.1.0 was the first version published.
    - `gate`: the tag equals the version of the pom, has no `-SNAPSHOT`, is on `main`, and the checks
      required on `main` are green on that very commit;
    - `publish`: in the environment `maven-central` (its reviewer approves), `mvn -Prelease deploy
-     -DskipTests` signs and uploads to the Central Portal and waits until it is published; then it
-     looks for the version on `repo.maven.apache.org`.
+     -DskipTests` signs and uploads to the Central Portal and waits until it is valid. The version stops
+     there: the owner opens [Deployments](https://central.sonatype.com/publishing/deployments), looks at the
+     files and presses Publish, or Drop. The job then looks for the version on `repo.maven.apache.org`
+     for 20 minutes, and only warns when it is not there yet.
+
+By then the tag and the GitHub release exist. After a Drop, running the workflow again uploads the same
+commit; a fix in the code needs a new version, because the tag does not move. So look at the local build
+before merging the release pull request.
 
 A version on Maven Central cannot be removed or replaced. A mistake is fixed by a new version.
 
