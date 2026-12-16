@@ -122,7 +122,8 @@ It is on Maven Central from 2.1.0; no account and no repository besides Maven Ce
 </dependency>
 ```
 
-[tenavu-circuit-breaker-demo](https://github.com/tenavu/tenavu-circuit-breaker-demo) is an application that uses it.
+[tenavu-examples](https://github.com/tenavu/tenavu-examples) is an application that uses it, with the other tenavu connectors:
+its `charge-card` flow wraps the call to the card processor, and an MUnit test opens and closes the circuit.
 
 ## Delivery
 
